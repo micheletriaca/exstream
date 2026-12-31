@@ -305,6 +305,48 @@ declare namespace exstream {
     finalize?: (stats: JsonStringifyStats) => FinalProperties | PromiseLike<FinalProperties>
   }
 
+  interface SealStats {
+    /** Number of chunks hashed. */
+    readonly chunks: number
+    /** Number of bytes hashed. */
+    readonly bytes: number
+    /** Numeric unsigned CRC32 of all hashed bytes. */
+    readonly value: number
+    /** Eight-character lowercase hexadecimal CRC32. */
+    readonly hex: string
+  }
+
+  interface SealOptions<Trailer = string | Uint8Array> {
+    /** Checksum algorithm. Only crc32 is supported. Defaults to crc32. */
+    algorithm?: 'crc32'
+    /** Text encoding used for string chunks. Defaults to UTF-8. */
+    encoding?: string
+    /** Builds the trailer appended after the source ends. Return undefined to append nothing. */
+    trailer: (stats: SealStats) => Trailer | undefined | void
+  }
+
+  interface HoldbackTrailer {
+    /** Bytes of the final line, excluded from the checksum. */
+    readonly bytes: Uint8Array
+    /** Numeric unsigned CRC32 of all preceding bytes. */
+    readonly value: number
+    /** Eight-character lowercase hexadecimal CRC32. */
+    readonly hex: string
+  }
+
+  interface HoldbackOptions {
+    /** Checksum algorithm. Only crc32 is supported. Defaults to crc32. */
+    algorithm?: 'crc32'
+    /** Text encoding used for string chunks. Defaults to UTF-8. */
+    encoding?: string
+    /** Maximum bytes allowed in one line, including its line feed. Defaults to Infinity. */
+    maxLineBytes?: number
+    /** Builds the error thrown when a line exceeds maxLineBytes. */
+    lineTooLong?: (line: number) => Error
+    /** Receives the final line and checksum once the source ends. */
+    onTrailer?: (trailer: HoldbackTrailer) => void
+  }
+
   type CsvRow<Header> = Header extends readonly (infer K extends PropertyKey)[]
     ? Record<K, string>
     : Header extends true
@@ -606,6 +648,10 @@ declare namespace exstream {
     jsonStringify<FinalProperties extends object = Record<string, unknown>>(
       options?: JsonStringifyOptions<FinalProperties> | null,
     ): Exstream<string | Uint8Array, C>
+    /** Hashes chunks as they pass through and appends a trailer computed at the end. */
+    seal<Trailer = string | Uint8Array>(options: SealOptions<Trailer>): Exstream<T | Trailer, C>
+    /** Hashes all bytes except the final line and reports that line as a trailer. */
+    holdback(options?: HoldbackOptions | null): Exstream<T, C>
 
     /** Emits values from start (included) to end (excluded). */
     slice(start: number, end?: number): Exstream<T, C>
@@ -845,6 +891,12 @@ declare namespace exstream {
     jsonStringify<FinalProperties extends object = Record<string, unknown>>(
       options?: JsonStringifyOptions<FinalProperties> | null,
     ): Pipeline<Input, string | Uint8Array, C>
+    /** Adds CRC32 sealing and trailer emission. */
+    seal<Trailer = string | Uint8Array>(
+      options: SealOptions<Trailer>,
+    ): Pipeline<Input, Output | Trailer, C>
+    /** Adds final-line checksum reporting. */
+    holdback(options?: HoldbackOptions | null): Pipeline<Input, Output, C>
     /** Adds string-value or comparison sorting. */
     sort(
       compare?: (left: Output, right: Output, leftContext: C, rightContext: C) => number,

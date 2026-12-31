@@ -192,15 +192,13 @@ class Exstream extends EventHub {
         let source
         try {
           source = await factory()
-          if (
-            !(
-              _.isExstream(source) ||
-              _.isNodeStream(source) ||
-              runtime.isWebReadableStream(source) ||
-              _.isIterable(source) ||
-              _.isAsyncIterable(source)
-            )
-          ) {
+          if (!(
+            _.isExstream(source) ||
+            _.isNodeStream(source) ||
+            runtime.isWebReadableStream(source) ||
+            _.isIterable(source) ||
+            _.isAsyncIterable(source)
+          )) {
             throw Error('defer() factory must return a valid stream source')
           }
         } catch (error) {
