@@ -164,6 +164,30 @@ type JsonOutputValue = Expect<Equal<Value<typeof jsonOutput>, string | Uint8Arra
 const jsonlOutput = exstream([{ id: 1 }]).jsonlStringify()
 type JsonlOutputValue = Expect<Equal<Value<typeof jsonlOutput>, string | Uint8Array>>
 
+const sealed = exstream(['a']).seal({ trailer: ({ hex }) => `#${hex}` })
+type SealedValue = Expect<Equal<Value<typeof sealed>, string>>
+
+const sealedBytes = exstream([new Uint8Array()]).seal({ trailer: ({ value }) => value })
+type SealedBytesValue = Expect<Equal<Value<typeof sealedBytes>, Uint8Array<ArrayBuffer> | number>>
+
+const held = exstream(['a']).holdback({
+  maxLineBytes: 10,
+  onTrailer: ({ bytes, hex }) => {
+    const trailerBytes: Uint8Array = bytes
+    const trailerHex: string = hex
+    void trailerBytes
+    void trailerHex
+  },
+})
+type HeldValue = Expect<Equal<Value<typeof held>, string>>
+
+const integrityPipeline = exstream
+  .pipeline<string>()
+  .seal({ trailer: ({ hex }) => hex })
+  .holdback({ maxLineBytes: 10 })
+const sealedThrough = exstream(['a']).through(integrityPipeline)
+type SealedThroughValue = Expect<Equal<Value<typeof sealedThrough>, string>>
+
 // @ts-expect-error Operators are available only on streams and reusable pipelines.
 void exstream.map
 // @ts-expect-error Format operators are not standalone exports.
@@ -383,6 +407,10 @@ type Used =
   | JsonlRowValue
   | JsonOutputValue
   | JsonlOutputValue
+  | SealedValue
+  | SealedBytesValue
+  | HeldValue
+  | SealedThroughValue
   | PipelineValue
   | AggregatedPipelineValue
   | ConditionallyBatchedValue

@@ -120,6 +120,35 @@ The supported JSONPath subset is intentionally forward-only: property access,
 non-negative array indexes and `[*]` wildcards. Recursive descent, filters,
 slices and expressions require buffering or a different tool.
 
+## Checksummed trailers
+
+`seal()` hashes every string or byte chunk with incremental CRC32 as it passes
+through, then appends the trailer returned by its callback:
+
+```javascript
+const document = exstream(records)
+  .jsonlStringify()
+  .seal({
+    trailer: ({ hex }) => `${JSON.stringify({ crc32: hex })}\n`,
+  })
+```
+
+`holdback()` is the read side: it hashes all bytes except the final line,
+enforces `maxLineBytes` while that line is buffered, and reports the final line
+and checksum once the source ends. Throwing from `onTrailer` fails the stream:
+
+```javascript
+const verified = exstream(fileChunks).holdback({
+  maxLineBytes: 8 * 1024 * 1024,
+  onTrailer: ({ bytes, hex }) => verifyFooter(bytes, hex),
+})
+```
+
+Chunks may be strings (encoded with `encoding`, UTF-8 by default) or byte
+arrays. A source may reuse its chunk buffer on the next read; operators that
+retain bytes across reads copy them. Both operators pass the original chunks
+through unchanged.
+
 ## Fan-out, errors and context
 
 `fork()` is reliable: every branch participates in backpressure. `observe()` is

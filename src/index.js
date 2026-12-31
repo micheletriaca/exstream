@@ -4,13 +4,14 @@ const methods = require('./methods')
 const csv = require('./csv')
 const json = require('./json')
 const joins = require('./joins')
+const integrity = require('./integrity')
 const events = require('./events.js')
 const utils = require('./utils')
 const { dataValue } = require('./protocol')
 const { errorInfo } = require('./error-info.js')
 const { createDeferredSource } = require('./deferred.js')
 
-const operators = Object.assign({}, csv, json, joins, methods)
+const operators = Object.assign({}, csv, json, joins, methods, integrity)
 module.exports = Object.assign((xs, options) => new Exstream(xs, options), {
   BufferOverflowError,
   CsvParseError: csv.CsvParseError,
@@ -122,6 +123,12 @@ installMethod('jsonl', function (opts) {
 })
 installMethod('jsonlStringify', function (opts) {
   return operators.jsonlStringify(opts, this)
+})
+installMethod('seal', function (opts) {
+  return operators.seal(opts, this)
+})
+installMethod('holdback', function (opts) {
+  return operators.holdback(opts, this)
 })
 installMethod('slice', function (start, end = Infinity) {
   return operators.slice(start, end, this)
