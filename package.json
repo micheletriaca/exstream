@@ -93,20 +93,23 @@
   },
   "devDependencies": {
     "@types/node": "^26.2.0",
-    "@vitest/coverage-v8": "4.1.10",
+    "@vitest/coverage-v8": "4.1.12",
     "JSONStream": "1.3.5",
     "csv-parse": "7.0.2",
     "csv-parser": "3.2.1",
     "csv-stringify": "6.8.3",
     "fast-csv": "5.0.7",
     "highland": "2.13.5",
-    "oxfmt": "0.63.0",
+    "oxfmt": "0.85.0",
     "oxlint": "1.78.0",
-    "papaparse": "5.5.4",
+    "papaparse": "5.7.2",
     "typedoc": "^0.28.20",
     "typescript": "^6.0.3",
-    "vite": "8.2.1",
-    "vitest": "4.1.10"
+    "vite": "8.4.6",
+    "vitest": "4.1.12"
+  },
+  "overrides": {
+    "minimatch": "11.0.31"
   },
   "engines": {
     "node": ">=22"
